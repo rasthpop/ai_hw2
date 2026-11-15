@@ -243,15 +243,12 @@ TODO: validation mAP over training vs a CNN detector under the same budget (the 
 
 ![Final pipeline: continued training and tiled training/prediction](images/diagram_06_own_pipeline.png)
 
-TODO: why Faster R-CNN was chosen as the base (justify from sections 2-5).
-
-TODO: data / inference changes (tiled training and tiled prediction) and model changes (continued training), each evaluated separately.
+The custom pipeline is based on the same Faster R-CNN (ResNet50-FPN) that was utilized in the two stage anchor based section. Further training was applied at a lower learning rate (4 epochs, lr = 0.0025). Additionaly, 80% of training samples are random 640–800px crops, mostly placed around an object. Each crop is upscaled to 1024px, so small objects look bigger to the model, and boxes cut by the crop are kept only if at least half of the box is inside. This decision was made because prior data analysis showed a significant amount of small objects in the frame relative to the camera.  
 
 | Step | mAP | AP50 | AP_small | Public LB |
 |---|---|---|---|---|
 | Tuned Faster R-CNN (6 ep) | | | | 0.2961 |
 | + continued training, full frames (+4 ep, `05`) | | | | 0.2826 |
-| + tiled training (+4 ep from the 6-ep model, `06`) | | | | TODO |
 | + tiled prediction (`06`, submitted) | | | | 0.2662 |
 
 ### Summary of all models
@@ -266,19 +263,22 @@ TODO: data / inference changes (tiled training and tiled prediction) and model c
 | Tiled pipeline (`06`) | | | | | 0.2662 |
 
 ### Unsuccessful attempts
+Two stage anchor based: The inital training routine expected 6 epochs, but due to google colab crashing only 1/6 was fully traned. Although this was the most successful submissions by us.
 
-TODO
+Custom Pipeline: Training and prediction saw objects at different scales. The 02 model only ever saw full frames shrunk to about 0.95×. The fine-tune shows the model crops at about 1.3-1.6x 80% of the time, which pulls it toward larger-looking objects. So, for example, an upscale region of a car would cause false positive detections of other clases (the model would detect a wheel as a separate bus, or human class :) )
 
 ## 7. Final model and how to run
 
 TODO: which submission(s) were selected and why (validation, not only public LB).
 
-1. Environment: TODO (Colab / Kaggle, GPU, package versions, e.g. `ultralytics==8.4.202`, `pycocotools`).
+1. Environment: Colab / Kaggle. Most experiments ran on Tesla T4 GPU. External python libraries that need instalation: `ultralytics==8.4.202`, `pycocotools`.
 2. Data: TODO (where the dataset must be and how `DRIVE_ROOT` is set).
-3. Run `data_preparation/01_dataprep.ipynb`, then TODO.
-4. Seeds: `torch.manual_seed(0)`; TODO others.
-5. Submission file: TODO.
+3. Run `data_preparation/01_dataprep.ipynb`. After that feel free to download the refined data into your drive folder so it would be conveniently loaded into runtime. When that is done, you may run any of the available notebooks in folders of this repo. When submitting, just download the submission csv file from your runtime and submit it manually on Kaggle.
+4. Seeds: `torch.manual_seed(0)`. Other notebooks mostly use seed 0 too. 
+5. Final submission file: `submission_faster_rcnn.csv`.
 
 ## References
 
-TODO: every paper, library and code source used.
+* Ultralitics: [github](https://github.com/ultralytics/ultralytics)
+
+* YOLOv8s: [docs](https://docs.ultralytics.com/models/yolov8/), [base weights](https://github.com/ultralytics/assets/releases)
