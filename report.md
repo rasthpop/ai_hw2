@@ -5,15 +5,6 @@ course: Artificial Intelligence · UCU
 date: 2026-11-09
 ---
 
-<!--
-SKELETON. Write every TODO in your own words: reports are checked for AI-written text.
-Target: about 1500 words in total. Keep it a summary, not logs.
-Numbers below were copied from the saved notebook outputs. Check each one, fill the
-blanks (TODO), and add public LB scores for every Kaggle submission.
-Images go in images/ and are referenced as ![caption](images/name.png).
-Only report.md and images/ may be changed; do not touch index.html, assets/ or .github/.
--->
-
 ## Repository
 
 | Notebook | Content |
@@ -144,7 +135,7 @@ The region proposal network suggests regions without tying them to class. We tri
 
 - **Object sizes after the model's resize** (short side 1024, long side ≤ 1824; 1.1M train boxes): median 43 px, 5th-95th percentile 19-119 px; 2.2% under 16 px, 27.6% under 32 px, 76.4% under 64 px.
 - **Aspect ratios:** k-means (k = 3, on log h/w) gives 0.5 / 1.02 / 2.01, practically the default 0.5 / 1 / 2.
-- **Anchor sets compared** (3 scales per level, 2^0, 2^(1/3), 2^(2/3), × 3 ratios = 9 anchors per location):
+- **Anchor sets compared** (3 scales per level, 2^0, 2^(1/3), 2^(2/3), x 3 ratios = 9 anchors per location):
   - `default`: base sizes 32-512 on P3-P7 (torchvision).
   - `small`: base sizes 16-256, one octave down.
   - `small_kmeans`: 16-256 with the k-means ratios.
@@ -189,7 +180,7 @@ $\alpha = 0.5$  gave the best mAP, since equal weight on positives helps when ea
 
 ![YOLOv8s as configured](images/diagram_04_yolov8s.png)
 
-- **How the assigner works:** grid points inside the box are candidates, scored by class score × IoU, and the top 10 become positives.
+- **How the assigner works:** grid points inside the box are candidates, scored by class score x IoU, and the top 10 become positives.
 - **The difference from RetinaNet:** the assignment depends on the predictions and changes during training, instead of fixed IoU thresholds.
 - **Small objects:** they contain only a few grid points, so they get few positives (AP_small 0.0569).
 - **P2 and density:** the P2 head would add more points but underperformed in 2 epochs, and in dense frames neighbouring objects compete for the same points.
@@ -227,17 +218,11 @@ Faster R-CNN is clearly best on small objects (0.128 vs 0.071 vs 0.057), probabl
 |---|---|---|---|---|---|---|
 | baseline | 0.1057 | 0.1940 | 0.0433 | 0.0863 | 0.2334 | 0.3357 |
 | **queries 500** | 0.1437 | 0.2629 | 0.0594 | 0.1327 | 0.2761 | 0.3116 |
-| backbone lr ×0.1 | 0.1000 | 0.1842 | 0.0366 | 0.0894 | 0.2212 | 0.3279 |
+| backbone lr x0.1 | 0.1000 | 0.1842 | 0.0366 | 0.0894 | 0.2212 | 0.3279 |
 | denoising queries 300 | 0.0927 | 0.1728 | 0.0437 | 0.0838 | 0.1908 | 0.2950 |
 | matching GIoU weight 4 | 0.0788 | 0.1421 | 0.0294 | 0.0713 | 0.1719 | 0.2861 |
 
 Final model: mAP 0.2821, AP50 0.5246, AP_small 0.1444, AR@300 0.4335. Public LB: **0.2530** (`query_based/submission_final.csv`).
-
-TODO: bipartite matching and why no NMS is needed; effect on training dynamics.
-
-TODO: validation mAP over training vs a CNN detector under the same budget (the model was still improving at the end).
-
-<!-- ![mAP over training: RT-DETR vs CNN](images/convergence.png) -->
 
 ## 6. Our pipeline
 
@@ -247,35 +232,38 @@ The custom pipeline is based on the same Faster R-CNN (ResNet50-FPN) that was ut
 
 | Step | mAP | AP50 | AP_small | Public LB |
 |---|---|---|---|---|
-| Tuned Faster R-CNN (6 ep) | | | | 0.2961 |
-| + continued training, full frames (+4 ep, `05`) | | | | 0.2826 |
-| + tiled prediction (`06`, submitted) | | | | 0.2662 |
+| Faster R-CNN `roi_pos_50` (2 ep, 2,000 frames) | 0.2446 | 0.5005 | 0.1282 | 0.2961 |
+| + continued training, full frames (+4 ep, `05`) | not evaluated | not evaluated | not evaluated | 0.2826 |
+| + tiled prediction (`06`, submitted) | not evaluated | not evaluated | not evaluated | 0.2662 |
+
+mAP, AP50 and AP_small are on the 500-frame val subset.
 
 ### Summary of all models
 
 | Model | mAP | AP50 | AP_small | ms/img | Public LB |
 |---|---|---|---|---|---|
-| Faster R-CNN (tuned) | | | | | 0.2961 |
-| RetinaNet (tuned, 4 ep) | | | | | 0.2131 |
+| Faster R-CNN (`roi_pos_50`, 2 ep) | 0.2446* | 0.5005* | 0.1282* | 435* | 0.2961 |
+| RetinaNet (tuned, 4 ep) | 0.1930* | 0.3773* | 0.0705* | 330* | 0.2131 |
 | YOLOv8s | 0.1354 | 0.2661 | 0.0569 | 22.4 | 0.1365 |
-| RT-DETR-L | 0.2821 | 0.5246 | 0.1444 | | 0.2530 |
-| Continued training (`05`) | | | | | 0.2826 |
-| Tiled pipeline (`06`) | | | | | 0.2662 |
+| RT-DETR-L | 0.2821 | 0.5246 | 0.1444 | 89.0 | 0.2530 |
+| Continued training (`05`) | not evaluated | not evaluated | not evaluated | not evaluated | 0.2826 |
+| Tiled pipeline (`06`) | not evaluated | not evaluated | not evaluated | not evaluated | 0.2662 |
+
+\* Scored on the 500-frame val subset. For RetinaNet these are the 2-epoch `focal_alpha0.5` study run; the submitted 4-epoch model was not re-evaluated.
 
 ### Unsuccessful attempts
-Two stage anchor based: The inital training routine expected 6 epochs, but due to google colab crashing only 1/6 was fully traned. Although this was the most successful submissions by us.
+Two stage anchor based: The inital training routine expected 6 epochs, but due to google colab crashing only 1/6 was fully traned, so we submitted the 2-epoch `roi_pos_50` study run instead. Although this was the most successful submissions by us.
 
-Custom Pipeline: Training and prediction saw objects at different scales. The 02 model only ever saw full frames shrunk to about 0.95×. The fine-tune shows the model crops at about 1.3-1.6x 80% of the time, which pulls it toward larger-looking objects. So, for example, an upscale region of a car would cause false positive detections of other clases (the model would detect a wheel as a separate bus, or human class :) )
+Custom Pipeline: Training and prediction saw objects at different scales. The 02 model only ever saw full frames shrunk to about 0.95x. The fine-tune shows the model crops at about 1.3-1.6x 80% of the time, which pulls it toward larger-looking objects. So, for example, an upscale region of a car would cause false positive detections of other clases (the model would detect a wheel as a separate bus, or human class :) )
 
 ## 7. Final model and how to run
 
-TODO: which submission(s) were selected and why (validation, not only public LB).
+We selected the two highest public LB submissions: faster RCNN(Checkpoint 1), and tuned faster RCNN. We only managed to validate the four faster rcnn study runs in second notebook. Would be better however if we chose own pipeline since it turned out to have larger private LB score.
 
 1. Environment: Colab / Kaggle. Most experiments ran on Tesla T4 GPU. External python libraries that need instalation: `ultralytics==8.4.202`, `pycocotools`.
-2. Data: TODO (where the dataset must be and how `DRIVE_ROOT` is set).
-3. Run `data_preparation/01_dataprep.ipynb`. After that feel free to download the refined data into your drive folder so it would be conveniently loaded into runtime. When that is done, you may run any of the available notebooks in folders of this repo. When submitting, just download the submission csv file from your runtime and submit it manually on Kaggle.
-4. Seeds: `torch.manual_seed(0)`. Other notebooks mostly use seed 0 too. 
-5. Final submission file: `submission_faster_rcnn.csv`.
+2. Run `data_preparation/01_dataprep.ipynb`. After that feel free to download the refined data into your drive folder so it would be conveniently loaded into runtime. When that is done, you may run any of the available notebooks in folders of this repo. When submitting, just download the submission csv file from your runtime and submit it manually on Kaggle.
+3. Seeds: `torch.manual_seed(0)`. Other notebooks mostly use seed 0 too. 
+4. Final submission file: `submission_faster_rcnn.csv`.
 
 ## References
 
